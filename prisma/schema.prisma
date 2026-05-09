@@ -1,0 +1,186 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SourceType {
+  URL
+  RSS
+  MANUAL
+  NEWSLETTER
+  REPORT
+  SOCIAL
+}
+
+enum ContentStatus {
+  DRAFT
+  COLLECTED
+  ANALYZED
+  ARCHIVED
+  ERROR
+}
+
+enum TrendStatus {
+  WATCHING
+  EMERGING
+  CONFIRMED
+  DISMISSED
+}
+
+enum OpportunityType {
+  AGENT
+  TOOL
+  THERAPIST_SOLUTION
+  MAGIC_EXPERIENCE
+  EDUCATION
+  PROTOTYPE
+  AUDIT
+  TRAINING
+  INTERACTIVE
+  B2B
+  B2C
+}
+
+enum CostLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum OpportunityStatus {
+  IDEA
+  SELECTED
+  IN_DISCOVERY
+  PROTOTYPED
+  PARKED
+}
+
+enum ReportStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Source {
+  id          String        @id @default(cuid())
+  name        String
+  type        SourceType
+  url         String?
+  description String?
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  items       ContentItem[]
+}
+
+model ContentItem {
+  id          String        @id @default(cuid())
+  sourceId    String?
+  source      Source?       @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  title       String
+  url         String?
+  author      String?
+  publishedAt DateTime?
+  summary     String?
+  rawContent  String
+  status      ContentStatus @default(COLLECTED)
+  error       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  analysis    Analysis?
+  trendLinks  TrendContentLink[]
+}
+
+model Analysis {
+  id             String      @id @default(cuid())
+  contentItemId  String      @unique
+  contentItem    ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  model          String
+  summary        String
+  keySignals     Json
+  technologies   Json
+  maturityScore  Int
+  impactScore    Int
+  uncertainty    String
+  cosmoFit       String
+  structuredJson Json
+  createdAt      DateTime    @default(now())
+}
+
+model Trend {
+  id          String        @id @default(cuid())
+  title       String
+  slug        String        @unique
+  description String
+  status      TrendStatus   @default(WATCHING)
+  confidence  Int           @default(50)
+  impact      Int           @default(50)
+  horizon     String        @default("3-12 mois")
+  signals     Json
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  links       TrendContentLink[]
+  opportunities Opportunity[]
+}
+
+model TrendContentLink {
+  id            String      @id @default(cuid())
+  trendId       String
+  contentItemId String
+  relevance     Int         @default(50)
+  trend         Trend       @relation(fields: [trendId], references: [id], onDelete: Cascade)
+  contentItem   ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@unique([trendId, contentItemId])
+}
+
+model Opportunity {
+  id              String            @id @default(cuid())
+  trendId         String?
+  trend           Trend?            @relation(fields: [trendId], references: [id], onDelete: SetNull)
+  title           String
+  slug            String            @unique
+  type            OpportunityType
+  description     String
+  targetCustomer  String
+  valueProposition String
+  firstExperiment String
+  revenueHypothesis String
+  costLevel       CostLevel
+  riskLevel       RiskLevel
+  score           Int               @default(50)
+  status          OpportunityStatus @default(IDEA)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model WeeklyReport {
+  id          String       @id @default(cuid())
+  title       String
+  weekStart   DateTime
+  weekEnd     DateTime
+  status      ReportStatus @default(DRAFT)
+  markdown    String
+  highlights  Json
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model AppSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
