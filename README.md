@@ -26,7 +26,7 @@ Renseigner ensuite:
 ```bash
 DATABASE_URL="postgresql://user:password@localhost:5432/cosmo_horizon?schema=public"
 OPENAI_API_KEY="sk-proj..."
-OPENAI_MODEL="gpt-5.1-mini"
+OPENAI_MODEL="gpt-5-mini"
 APP_AUTH_TOKEN="un-long-secret"
 ```
 
@@ -59,17 +59,19 @@ L'application sera disponible sur [http://localhost:3000](http://localhost:3000)
 
 ## Déploiement
 
-### Render Blueprint
+### Render + Neon
 
-Le fichier `render.yaml` permet de créer le service web et la base PostgreSQL depuis Render.
+Le fichier `render.yaml` crée uniquement le service web Render. La base PostgreSQL peut être hébergée sur Neon avec une connection string fournie dans `DATABASE_URL`.
 
-1. Pousser le projet sur GitHub.
-2. Dans Render, choisir **New > Blueprint**.
-3. Sélectionner le repo GitHub.
-4. Renseigner les variables secrètes:
+1. Créer un projet PostgreSQL dans Neon.
+2. Copier la connection string Neon, idéalement avec SSL activé.
+3. Dans Render, choisir **New > Blueprint**.
+4. Sélectionner le repo GitHub.
+5. Renseigner les variables secrètes:
+   - `DATABASE_URL`, par exemple `postgresql://...neon.tech/cosmo_horizon?sslmode=require`
    - `OPENAI_API_KEY`
    - `APP_BASE_URL`, par exemple `https://cosmo-horizon.onrender.com`
-5. Render lancera:
+6. Render lancera:
 
 ```bash
 npm install && npx prisma migrate deploy && npm run build
@@ -85,7 +87,7 @@ npm run start
 
 Pour Vercel ou Render sans Blueprint:
 
-1. Créer une base PostgreSQL.
+1. Créer une base PostgreSQL, par exemple sur Neon.
 2. Ajouter les variables d'environnement.
 3. Lancer `prisma migrate deploy` pendant le build ou en release command.
 4. Utiliser `npm run build` puis `npm run start`.
